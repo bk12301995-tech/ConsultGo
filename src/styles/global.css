@@ -1,4 +1,103 @@
+.dashboard {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.main {
+    flex: 1;
+    min-width: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: #f5f7fb;
+}
 body{
     margin: 0;
     font-family: Arial;
+}
+.status.available {
+  background: #dcfce7;
+  color: #16a34a;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.status.busy {
+  background: #ffedd5;
+  color: #ea580c;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.status.inactive {
+  background: #f3f4f6;
+  color: #6b7280;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.status.upcoming {
+  background: #ffedd5;
+  color: #ea580c;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.status.ongoing {
+  background: #dbeafe;
+  color: #2563eb;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.status.completed {
+  background: #dcfce7;
+  color: #16a34a;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.status.cancelled {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.status.active {
+  background: #dcfce7;
+  color: #16a34a;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.status.confirmed {
+  background: #dcfce7;
+  color: #16a34a;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.status.pending {
+  background: #fef9c3;
+  color: #ca8a04;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.status.approved {
+  background: #dcfce7;
+  color: #16a34a;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.status.rejected {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
 }

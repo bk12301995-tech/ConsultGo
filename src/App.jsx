@@ -1,52 +1,35 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
-import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
-import 'bootstrap/dist/css/bootstrap.min.css';
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import Appointments from "./pages/Appointments";
+import Users from "./pages/Users";
+import Consultants from "./pages/Consultants";
+import Bookings from "./pages/Bookings";
+import Reports from "./pages/Reports";
+import Payments from "./pages/Payments";
 
+import 'bootstrap/dist/css/bootstrap.min.css';
 
 
 const App = () => {
-  const [currentPage, setCurrentPage] = useState('dashboard');
+
   return (
-    <div style={{ minHeight: '100vh', overflow: 'hidden' }}>
-      <AnimatePresence mode="wait">
-        {currentPage === 'login' && (
-          <motion.div
-            key="login"
-            initial={{ opacity: 0, x: 100 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -100 }}
-            transition={{ duration: 0.4 }}
-          >
-            <Login setCurrentPage={setCurrentPage} />
-          </motion.div>
-        )}
-        {currentPage === 'signup' && (
-          <motion.div
-            key="signup"
-            initial={{ opacity: 0, x: -100 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 100 }}
-            transition={{ duration: 0.4 }}
-          >
-            <Signup setCurrentPage={setCurrentPage} />
-          </motion.div>
-        )}
-        {currentPage === 'dashboard' &&(
-          <motion.div
-          key="dashboard"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          >
-            <Dashboard/>
-          </motion.div>
-        )
-        }
-      </AnimatePresence>
-    </div>
+    <BrowserRouter>
+
+    <Routes>
+
+      <Route path="/" element={<Login />}/>
+      <Route path="/dashboard" element={<Dashboard />}/>
+      <Route path="/appointments" element={<Appointments />}/>
+      <Route path="/users" element={<Users />}/>
+      <Route path="/consultants" element={<Consultants />}/>
+      <Route path="/bookings" element={<Bookings />}/>
+      <Route path="/reports" element={<Reports />} />
+      <Route path="/payments" element={<Payments />} />
+    </Routes>
+    </BrowserRouter>
+           
   );
 };
 
-export default App
+export default App;

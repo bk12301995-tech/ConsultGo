@@ -138,12 +138,3 @@
 .login-btn:hover{
     background-color: #24475B;
 }
-.signup-text{
-    margin-top: 15px;
-    font-size: 14px;
-}
-.signup-text span {
-    color: #2F546B;
-    cursor: pointer;
-    font-weight: 600;
-}

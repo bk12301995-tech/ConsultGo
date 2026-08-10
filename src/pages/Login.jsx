@@ -1,8 +1,14 @@
-import React from 'react'
+import React from "react";
+import {  useNavigate } from "react-router-dom";
 import loginimage from "../assets/login.jpg";
 import "./Login.css";
 
-const Login = ({ setCurrentPage }) => {
+const Login = () => {
+  const navigate = useNavigate();
+  const  handleLogin = () =>{
+    navigate("/dashboard");
+  };
+
   return (
     <div className='login-container'>
       <div className='left-panel'>
@@ -22,18 +28,21 @@ const Login = ({ setCurrentPage }) => {
           <input type="password" placeholder='Enter your password' className='input-field'/>
           <div className='remember-forgot'>
           <div className='remember-me'>
-          <input type="checkbox" id='remember'/><label htmlFor="remember">RememberMe</label>
+          <input type="checkbox" id='remember'/>
+          <label htmlFor="remember">RememberMe</label>
           </div>
           <div className='forgot-password'>
             <span>Forgot Password?</span>
           </div>
           </div>
-          <button onClick={() => setCurrentPage('dashboard')} className='login-btn' >Login </button>
-          <p className='signup-text'>Don't have an account?<span onClick={() => setCurrentPage('signup')}>Sign up</span></p></div> 
+          <button onClick={handleLogin} className='login-btn' >
+            Login 
+          </button>
+              </div> 
           </div>
       
     </div>
   )
 }
 
-export default Login
+export default Login;

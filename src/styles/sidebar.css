@@ -1,6 +1,45 @@
-.sidebar{
-    width: 240px;
+.sidebar {
+    width: 220px;
+    height: 100vh;
     background: #1e2a38;
     color: white;
     padding: 20px;
+}
+.sidebar h2 {
+margin-bottom: 30px;
+}
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+}
+.sidebar li {
+    margin-bottom: 10px;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border-radius: 6px;
+    text-decoration: none;
+    color: white;
+    transition: 0.3s;
+    font-size: 10px;
+}
+.nav-link:hover {
+    background: #657fa5;
+    padding: 8px;
+    border-radius: 5px;
+}
+.active {
+    background: #2563eb;
+}
+.nav-link svg {
+    margin-right: 10px;
+}
+.sidebar ul li {
+    font-size: 18px;
+    padding: 10px;
+
 }
