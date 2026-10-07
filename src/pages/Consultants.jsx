@@ -1,129 +1,59 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "../components/layouts/Sidebar";
 import Navbar from "../components/layouts/Navbar";
 import { Search, Eye, Trash2, UserCheck, Users, UserX, Clock, X, CheckCircle, XCircle, FileText } from "lucide-react";
+import { supabase } from "../supabase";
 
 const Consultants = () => {
   const [activeTab, setActiveTab] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedConsultant, setSelectedConsultant] = useState(null);
+  const [previewImage, setPreviewImage] = useState(null);
 
-  const [consultants, setConsultants] = useState([
-    // PENDING CONSULTANTS
-    {
-      id: 1,
-      name: "Dr. Sarah Ali",
-      email: "sarah@gmail.com",
-      phone: "0301-1234567",
-      category: "Doctor",
-      specialization: "Cardiology",
-      experience: "8 years",
-      fee: "Rs. 2000",
-      city: "Lahore",
-      rating: "4.8",
-      documents: {
-        degree: "MBBS_Degree.pdf",
-        certificate: "PMDC_Certificate.pdf",
-        cnic: "CNIC_Sarah.pdf"
-      },
-      status: "pending"
-    },
-    {
-      id: 2,
-      name: "James Wilson",
-      email: "james@gmail.com",
-      phone: "0302-2345678",
-      category: "Lawyer",
-      specialization: "Criminal Law",
-      experience: "12 years",
-      fee: "Rs. 3000",
-      city: "Karachi",
-      rating: "4.7",
-      documents: {
-        degree: "Law_Degree.pdf",
-        certificate: "Bar_Council_Certificate.pdf",
-        cnic: "CNIC_James.pdf"
-      },
-      status: "pending"
-    },
-    // APPROVED CONSULTANTS
-    {
-      id: 3,
-      name: "Alex Brown",
-      email: "alex@gmail.com",
-      phone: "0303-3456789",
-      category: "Tutor",
-      specialization: "Mathematics",
-      experience: "5 years",
-      fee: "Rs. 1000",
-      city: "Islamabad",
-      rating: "4.5",
-      documents: {
-        degree: "BS_Mathematics.pdf",
-        certificate: "Teaching_Certificate.pdf",
-        cnic: "CNIC_Alex.pdf"
-      },
-      status: "approved"
-    },
-    {
-      id: 4,
-      name: "Dr. John Davis",
-      email: "john@gmail.com",
-      phone: "0304-4567890",
-      category: "Doctor",
-      specialization: "Neurology",
-      experience: "10 years",
-      fee: "Rs. 2500",
-      city: "Lahore",
-      rating: "4.9",
-      documents: {
-        degree: "MBBS_Degree.pdf",
-        certificate: "PMDC_Certificate.pdf",
-        cnic: "CNIC_John.pdf"
-      },
-      status: "approved"
-    },
-    {
-      id: 5,
-      name: "Hassan Khan",
-      email: "hassan@gmail.com",
-      phone: "0305-5678901",
-      category: "Visa Consultant",
-      specialization: "USA Visa",
-      experience: "6 years",
-      fee: "Rs. 5000",
-      city: "Rawalpindi",
-      rating: "4.4",
-      documents: {
-        degree: "Certification.pdf",
-        certificate: "License.pdf",
-        cnic: "CNIC_Hassan.pdf"
-      },
-      status: "approved"
-    },
-    // REJECTED CONSULTANT
-    {
-      id: 6,
-      name: "Lisa Patel",
-      email: "lisa@gmail.com",
-      phone: "0306-6789012",
-      category: "Tutor",
-      specialization: "Physics",
-      experience: "2 years",
-      fee: "Rs. 800",
-      city: "Faisalabad",
-      rating: "3.5",
-      documents: {
-        degree: "BS_Physics.pdf",
-        certificate: "Certificate.pdf",
-        cnic: "CNIC_Lisa.pdf"
-      },
-      status: "rejected"
-    },
-  ]);
+  const [consultants, setConsultants] = useState([]);
 
-  // APPROVE FUNCTION
-  const handleApprove = (id) => {
+  const getConsultantData = async () => {
+    const { data: consultantsData, error: consultantsError } = await supabase
+      .from("consultants")
+      .select("*");
+
+    if (consultantsError) {
+      console.error("Error fetching consultants:", consultantsError.message);
+      return;
+    }
+
+    const { data: usersData, error: usersError } = await supabase
+      .from("users")
+      .select("id, full_name, email");
+
+    if (usersError) {
+      console.error("Error fetching users:", usersError.message);
+      return;
+    }
+
+    const merged = (consultantsData || []).map((c) => {
+      const matchedUser = (usersData || []).find((u) => u.id === c.user_id);
+      return { ...c, users: matchedUser || null };
+    });
+
+    console.log("Consultants with user info:", merged);
+    setConsultants(merged);
+  };
+  useEffect(() => {
+    getConsultantData();
+  }, []);
+
+  // APPROVE FUNCTION — saves to database, then updates the screen
+  const handleApprove = async (id) => {
+    const { error } = await supabase.functions.invoke("updateConsultantStatus", {
+      body: { consultantId: id, status: "approved" },
+    });
+
+    if (error) {
+      console.error("Error approving consultant:", error.message);
+      return;
+    }
+
     setConsultants(consultants.map((c) =>
       c.id === id ? { ...c, status: "approved" } : c
     ));
@@ -133,8 +63,17 @@ const Consultants = () => {
     );
   };
 
-  // REJECT FUNCTION
-  const handleReject = (id) => {
+  // REJECT FUNCTION — saves to database, then updates the screen
+  const handleReject = async (id) => {
+    const { error } = await supabase.functions.invoke("updateConsultantStatus", {
+      body: { consultantId: id, status: "rejected" },
+    });
+
+    if (error) {
+      console.error("Error rejecting consultant:", error.message);
+      return;
+    }
+
     setConsultants(consultants.map((c) =>
       c.id === id ? { ...c, status: "rejected" } : c
     ));
@@ -145,23 +84,74 @@ const Consultants = () => {
   };
 
   // DELETE FUNCTION
-  const handleDelete = (id) => {
-    setConsultants(consultants.filter((c) => c.id !== id));
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this consultant permanently?")) return;
+
+    const { data, error } = await supabase
+      .from("consultants")
+      .delete()
+      .eq("id", id)
+      .select();
+
+    if (error || !data || data.length === 0) {
+      console.error("Delete failed:", error?.message || "Blocked by RLS policy");
+      alert("Could not delete consultant.");
+      return;
+    }
+
+    setConsultants((prev) => prev.filter((c) => c.id !== id));
     setSelectedConsultant(null);
   };
 
+  // VIEW DOCUMENT (image preview)
+  const handleViewDocument = async (name, value) => {
+    const file = typeof value === "object" && value !== null
+      ? (value.url || value.path)
+      : value;
+
+    if (!file) {
+      alert("No file found for this document.");
+      return;
+    }
+
+    // full link or base64 image: show directly
+    if (typeof file === "string" && (file.startsWith("http") || file.startsWith("data:image"))) {
+      setPreviewImage({ name, url: file });
+      return;
+    }
+
+    // path inside a storage bucket: create a temporary link
+    const { data, error } = await supabase.storage
+      .from("YOUR_BUCKET_NAME")
+      .createSignedUrl(file, 600);
+
+    if (error) {
+      console.error("Could not open document:", error.message);
+      alert("Could not open this document.");
+      return;
+    }
+
+    setPreviewImage({ name, url: data.signedUrl });
+  };
   // FILTER BY TAB AND SEARCH
   const filteredConsultants = consultants.filter((c) => {
     const matchesTab =
-      activeTab === "All" ||
-      activeTab === "Pending" ? c.status === "pending" :
-      activeTab === "Approved" ? c.status === "approved" :
-      activeTab === "Rejected" ? c.status === "rejected" :
-      c.category === activeTab;
+      activeTab === "All"
+        ? true
+        : activeTab === "Pending"
+          ? c.status === "pending"
+          : activeTab === "Approved"
+            ? c.status === "approved"
+            : activeTab === "Rejected"
+              ? c.status === "rejected"
+              : (c.category || "").toLowerCase() === activeTab.toLowerCase();
+
     const matchesSearch =
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.specialization.toLowerCase().includes(searchTerm.toLowerCase());
+      (c.users?.full_name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (c.users?.email || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (c.category || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (c.city || "").toLowerCase().includes(searchTerm.toLowerCase());
+
     return matchesTab && matchesSearch;
   });
 
@@ -245,16 +235,14 @@ const Consultants = () => {
             </div>
 
             {/* TABLE */}
-            <table>
+            <table className="consultants-table">
               <thead>
                 <tr>
                   <th>Name</th>
                   <th>Email</th>
-                  <th>Phone</th>
                   <th>Category</th>
-                  <th>Specialization</th>
                   <th>City</th>
-                  <th>Fee</th>
+                  <th>CNIC</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -263,53 +251,53 @@ const Consultants = () => {
                 {filteredConsultants.length > 0 ? (
                   filteredConsultants.map((c) => (
                     <tr key={c.id}>
-                      <td>{c.name}</td>
-                      <td>{c.email}</td>
-                      <td>{c.phone}</td>
+                      <td>{c.users?.full_name || "-"}</td>
+                      <td>{c.users?.email || "-"}</td>
                       <td>
                         <span style={{
                           ...styles.categoryBadge,
                           backgroundColor:
-                            c.category === "Doctor" ? "#dbeafe" :
-                            c.category === "Tutor" ? "#dcfce7" :
-                            c.category === "Lawyer" ? "#f3e8ff" :
-                            "#ffedd5",
+                            c.category === "doctor" ? "#dbeafe" :
+                              c.category === "tutor" ? "#dcfce7" :
+                                c.category === "lawyer" ? "#f3e8ff" :
+                                  "#ffedd5",
                           color:
-                            c.category === "Doctor" ? "#2563eb" :
-                            c.category === "Tutor" ? "#16a34a" :
-                            c.category === "Lawyer" ? "#9333ea" :
-                            "#ea580c",
+                            c.category === "doctor" ? "#2563eb" :
+                              c.category === "tutor" ? "#16a34a" :
+                                c.category === "lawyer" ? "#9333ea" :
+                                  "#ea580c",
                         }}>
                           {c.category}
                         </span>
                       </td>
-                      <td>{c.specialization}</td>
                       <td>{c.city}</td>
-                      <td>{c.fee}</td>
+                      <td>{c.cnic}</td>
                       <td>
                         <span className={`status ${c.status}`}>
                           {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
                         </span>
                       </td>
-                      <td className="actions">
-                        <button
-                          className="view"
-                          onClick={() => setSelectedConsultant(c)}
-                        >
-                          <Eye size={16} />
-                        </button>
-                        <button
-                          className="delete"
-                          onClick={() => handleDelete(c.id)}
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                      <td>
+                        <div className="consultant-actions">
+                          <button
+                            className="view"
+                            onClick={() => setSelectedConsultant(c)}
+                          >
+                            <Eye size={16} />
+                          </button>
+                          <button
+                            className="delete"
+                            onClick={() => handleDelete(c.id)}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="9" style={{ textAlign: "center", padding: "30px", color: "gray" }}>
+                    <td colSpan="7" style={{ textAlign: "center", padding: "30px", color: "gray" }}>
                       No consultants found
                     </td>
                   </tr>
@@ -319,7 +307,6 @@ const Consultants = () => {
           </div>
         </div>
       </div>
-
       {/* VIEW MODAL */}
       {selectedConsultant && (
         <div style={styles.modalOverlay}>
@@ -351,19 +338,27 @@ const Consultants = () => {
               <div style={styles.infoGrid}>
                 <div style={styles.infoItem}>
                   <p style={styles.infoLabel}>Full Name</p>
-                  <p style={styles.infoValue}>{selectedConsultant.name}</p>
+                  <p style={styles.infoValue}>{selectedConsultant.users?.full_name || "-"}</p>
                 </div>
                 <div style={styles.infoItem}>
                   <p style={styles.infoLabel}>Email</p>
-                  <p style={styles.infoValue}>{selectedConsultant.email}</p>
-                </div>
-                <div style={styles.infoItem}>
-                  <p style={styles.infoLabel}>Phone</p>
-                  <p style={styles.infoValue}>{selectedConsultant.phone}</p>
+                  <p style={styles.infoValue}>{selectedConsultant.users?.email || "-"}</p>
                 </div>
                 <div style={styles.infoItem}>
                   <p style={styles.infoLabel}>City</p>
                   <p style={styles.infoValue}>{selectedConsultant.city}</p>
+                </div>
+                <div style={styles.infoItem}>
+                  <p style={styles.infoLabel}>Address</p>
+                  <p style={styles.infoValue}>{selectedConsultant.address}</p>
+                </div>
+                <div style={styles.infoItem}>
+                  <p style={styles.infoLabel}>Gender</p>
+                  <p style={styles.infoValue}>{selectedConsultant.gender}</p>
+                </div>
+                <div style={styles.infoItem}>
+                  <p style={styles.infoLabel}>CNIC</p>
+                  <p style={styles.infoValue}>{selectedConsultant.cnic}</p>
                 </div>
               </div>
 
@@ -374,48 +369,34 @@ const Consultants = () => {
                   <p style={styles.infoLabel}>Category</p>
                   <p style={styles.infoValue}>{selectedConsultant.category}</p>
                 </div>
-                <div style={styles.infoItem}>
-                  <p style={styles.infoLabel}>Specialization</p>
-                  <p style={styles.infoValue}>{selectedConsultant.specialization}</p>
-                </div>
-                <div style={styles.infoItem}>
-                  <p style={styles.infoLabel}>Experience</p>
-                  <p style={styles.infoValue}>{selectedConsultant.experience}</p>
-                </div>
-                <div style={styles.infoItem}>
-                  <p style={styles.infoLabel}>Consultation Fee</p>
-                  <p style={styles.infoValue}>{selectedConsultant.fee}</p>
-                </div>
-                <div style={styles.infoItem}>
-                  <p style={styles.infoLabel}>Rating</p>
-                  <p style={styles.infoValue}>⭐ {selectedConsultant.rating}</p>
-                </div>
+                {selectedConsultant.professional_info &&
+                  Object.entries(selectedConsultant.professional_info).map(([key, value]) => (
+                    <div style={styles.infoItem} key={key}>
+                      <p style={styles.infoLabel}>{key}</p>
+                      <p style={styles.infoValue}>{String(value)}</p>
+                    </div>
+                  ))}
               </div>
 
               {/* SUBMITTED DOCUMENTS */}
               <h3 style={styles.sectionTitle}>Submitted Documents</h3>
               <div style={styles.documentsContainer}>
-                <div style={styles.documentItem}>
-                  <FileText size={20} color="#2563eb" />
-                  <span style={styles.documentName}>
-                    {selectedConsultant.documents.degree}
-                  </span>
-                  <button style={styles.viewDocButton}>View</button>
-                </div>
-                <div style={styles.documentItem}>
-                  <FileText size={20} color="#2563eb" />
-                  <span style={styles.documentName}>
-                    {selectedConsultant.documents.certificate}
-                  </span>
-                  <button style={styles.viewDocButton}>View</button>
-                </div>
-                <div style={styles.documentItem}>
-                  <FileText size={20} color="#2563eb" />
-                  <span style={styles.documentName}>
-                    {selectedConsultant.documents.cnic}
-                  </span>
-                  <button style={styles.viewDocButton}>View</button>
-                </div>
+                {selectedConsultant.documents &&
+                  Object.entries(selectedConsultant.documents).map(([key, value]) => {
+                    console.log("DOC:", key, value);
+                    return (
+                      <div style={styles.documentItem} key={key}>
+                        <FileText size={20} color="#2563eb" />
+                        <span style={styles.documentName}>{key}</span>
+                        <button
+                          style={styles.viewDocButton}
+                          onClick={() => handleViewDocument(key, value)}
+                        >
+                          View
+                        </button>
+                      </div>
+                    );
+                  })}
               </div>
 
               {/* APPROVE / REJECT BUTTONS */}
@@ -455,6 +436,28 @@ const Consultants = () => {
               )}
 
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* IMAGE PREVIEW */}
+      {previewImage && (
+        <div style={styles.previewOverlay} onClick={() => setPreviewImage(null)}>
+          <div style={styles.previewBox} onClick={(e) => e.stopPropagation()}>
+            <div style={styles.previewHeader}>
+              <h3 style={{ margin: 0, fontSize: "16px" }}>{previewImage.name}</h3>
+              <button
+                onClick={() => setPreviewImage(null)}
+                style={styles.closeButton}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <img
+              src={previewImage.url}
+              alt={previewImage.name}
+              style={styles.previewImg}
+            />
           </div>
         </div>
       )}
@@ -669,6 +672,38 @@ const styles = {
     color: "#dc2626",
     fontWeight: "600",
   },
+  previewOverlay: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+    backgroundColor: "rgba(0,0,0,0.7)",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 1100,
+  },
+  previewBox: {
+    backgroundColor: "white",
+    borderRadius: "15px",
+    padding: "20px",
+    maxWidth: "90vw",
+    maxHeight: "90vh",
+    display: "flex",
+    flexDirection: "column",
+    gap: "15px",
+  },
+  previewHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  previewImg: {
+    maxWidth: "100%",
+    maxHeight: "70vh",
+    objectFit: "contain",
+    borderRadius: "10px",
+  },
 };
-
 export default Consultants;

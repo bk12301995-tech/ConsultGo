@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Sidebar from "../components/layouts/Sidebar";
 import Navbar from "../components/layouts/Navbar";
+import "../styles/global.css";
 import {
   Users, Briefcase, Calendar, DollarSign, Clock,
   Bell, CheckCircle2, UserPlus,

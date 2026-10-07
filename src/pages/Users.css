@@ -160,95 +160,153 @@
     cursor: pointer;
 
 }
+/* USERS TABLE  */
 
-table {
+.users-page table {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
 }
 
-thead {
+.users-page thead {
     background: #f8fafc;
 }
 
-th {
+.users-page th,
+.users-page td {
     padding: 15px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.users-page th {
     color: gray;
 }
+
+.users-page td {
+    border-top: 1px solid #eee;
+}
+
+.users-page th:nth-child(1), .users-page td:nth-child(1) { width: 18%; }
+.users-page th:nth-child(2), .users-page td:nth-child(2) { width: 32%; }
+.users-page th:nth-child(3), .users-page td:nth-child(3) { width: 15%; }
+.users-page th:nth-child(4), .users-page td:nth-child(4) { width: 15%; }
+.users-page th:nth-child(5), .users-page td:nth-child(5) { width: 20%; }
+
 
 .status {
     padding: 6px 12px;
     border-radius: 8px;
     font-size: 14px;
 }
-
-.td {
-    padding: 18px 15px;
-    border-top: 1px solid #eee;
+.actions button {
+    border: none;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
 }
-.actions {
-display: flex;
+.users-page .actions {
+  display: flex;
   gap: 10px;
 }
-.actions button {
-  border: none;
-  padding: 8px;
-  border-radius: 8px;
-  cursor: pointer;
-}
 .view {
-  background: #dbeafe;
-  color: #2563eb;
+    background: #dbeafe;
+    color: #2563eb;
 }
+
 .edit {
-  background: #fef3c7;
-  color: #d97706;
+    background: #fef3c7;
+    color: #d97706;
 }
+
 .delete {
-  background: #fee2e2;
-  color: #dc2626;
+    background: #fee2e2;
+    color: #dc2626;
 }
+
 @media (max-width: 768px) {
 
-  .stats-container {
-    grid-template-columns: 1fr;
-  }
-   .table-header {
-    flex-direction: column;
-    gap: 15px;
-  }
-  .table-search input {
-    width: 100%;
-  }
+    .stats-container {
+        grid-template-columns: 1fr;
+    }
+
+    .table-header {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .table-search input {
+        width: 100%;
+    }
 
 }
+
 .status.upcoming {
-  background: #ffedd5;
-  color: #ea580c;
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 13px;
+    background: #ffedd5;
+    color: #ea580c;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 13px;
 }
 
 .status.ongoing {
-  background: #dbeafe;
-  color: #2563eb;
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 13px;
+    background: #dbeafe;
+    color: #2563eb;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 13px;
 }
 
 .status.completed {
-  background: #dcfce7;
-  color: #16a34a;
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 13px;
+    background: #dcfce7;
+    color: #16a34a;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 13px;
 }
 
 .status.cancelled {
-  background: #fee2e2;
-  color: #dc2626;
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 13px;
+    background: #fee2e2;
+    color: #dc2626;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+/* CONSULTANTS TABLE (7 columns) */
+
+.users-page .consultants-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.users-page .consultants-table th,
+.users-page .consultants-table td {
+    padding: 15px 12px;
+    text-align: left;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+
+.users-page .consultants-table th:nth-child(1), .users-page .consultants-table td:nth-child(1) { width: 15%; }
+.users-page .consultants-table th:nth-child(2), .users-page .consultants-table td:nth-child(2) { width: 23%; }
+.users-page .consultants-table th:nth-child(3), .users-page .consultants-table td:nth-child(3) { width: 11%; }
+.users-page .consultants-table th:nth-child(4), .users-page .consultants-table td:nth-child(4) { width: 11%; }
+.users-page .consultants-table th:nth-child(5), .users-page .consultants-table td:nth-child(5) { width: 15%; }
+.users-page .consultants-table th:nth-child(6), .users-page .consultants-table td:nth-child(6) { width: 12%; }
+.users-page .consultants-table th:nth-child(7), .users-page .consultants-table td:nth-child(7) { width: 13%; }
+
+.consultant-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.consultant-actions button {
+    border: none;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }

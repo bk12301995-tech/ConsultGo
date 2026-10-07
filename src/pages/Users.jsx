@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Sidebar from "../components/layouts/Sidebar";
 import Navbar from "../components/layouts/Navbar";
 import {
@@ -12,25 +12,42 @@ import {
   UserX,
 } from "lucide-react";
 import "./Users.css";
+// import { SupabaseClient } from '@supabase/supabase-js';
 
+
+import { supabase } from "../supabase";
 
 
 const Users = () => {
 
   const [users, setUsers] = useState([
     { id: 1, name: "Kainat", email: "Kainat@gmail.com", role: "User", status: "active" },
-    { id: 2, name: "Zahra", email: "Sara@gmail.com", role: "Admin", status: "active"  }
+    { id: 2, name: "Zahra", email: "Sara@gmail.com", role: "Admin", status: "active" }
   ]);
   const [searchTerm, setSearchTerm] = useState("");
   const handleDelete = (id) => {
     setUsers(users.filter(user => user.id !== id));
   };
-  const filteredUsers = users.filter(
-    (user) =>
-      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase())
 
-  );
+  const getUserData = async () => {
+    const { data, error } = await supabase.functions.invoke('getUsers');
+
+    if (error) {
+      console.error("Error fetching users:", error.message);
+      return;
+    }
+
+    console.log("Users:", data);
+
+    setUsers(data.users || []);
+  };
+
+
+  useEffect(() => {
+    getUserData()
+
+
+  }, [])
 
   return (
     <div className="dashboard">
@@ -102,7 +119,7 @@ const Users = () => {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
-                
+
               </div>
             </div>
             {/*USERS TABEL */}
@@ -118,30 +135,33 @@ const Users = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredUsers.map((user) => (
+                {users.map((user) => (
                   <tr key={user.id}>
-                    <td>{user.name}</td>
-                    <td>{user.email}</td>
-                    <td>{user.role}</td>
+                    <td>{user.full_name || user.name || "-"}</td>
+                    <td>{user.email || "-"}</td>
+                    <td>{user.role || "-"}</td>
                     <td>
                       <span className='status active'>
                         Active
                       </span>
                     </td>
-                    <td className='actions'>
-                      <button className='view'>
-                        <Eye size={16} />
-                      </button>
-                      <button className="edit">
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        className="delete"
-                        onClick={() => handleDelete(user.id)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                    <td>
+                      <div className='actions'>
+                        <button className='view'>
+                          <Eye size={16} />
+                        </button>
+                        <button className="edit">
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          className="delete"
+                          onClick={() => handleDelete(user.id)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </td>
+
 
 
                   </tr>
