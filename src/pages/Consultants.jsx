@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Sidebar from "../components/layouts/Sidebar";
 import Navbar from "../components/layouts/Navbar";
-import { Search, Eye, Trash2, UserCheck, Users, UserX, Clock, X, CheckCircle, XCircle, FileText } from "lucide-react";
+import { Search, Eye, Trash2, UserCheck, Users, UserX, Clock, X, CheckCircle, XCircle, FileText, UserPlus } from "lucide-react";
 import { supabase } from "../supabase";
 
 const Consultants = () => {
@@ -11,6 +11,10 @@ const Consultants = () => {
   const [previewImage, setPreviewImage] = useState(null);
 
   const [consultants, setConsultants] = useState([]);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState("");
+  const [newConsultant, setNewConsultant] = useState({ fullName: "", email: "", password: "" });
 
   const getConsultantData = async () => {
     const { data: consultantsData, error: consultantsError } = await supabase
@@ -36,7 +40,7 @@ const Consultants = () => {
       return { ...c, users: matchedUser || null };
     });
 
-    console.log("Consultants with user info:", merged);
+
     setConsultants(merged);
   };
   useEffect(() => {
@@ -102,36 +106,105 @@ const Consultants = () => {
     setConsultants((prev) => prev.filter((c) => c.id !== id));
     setSelectedConsultant(null);
   };
+  // ADD CONSULTANT ACCOUNT
+  const closeAddModal = () => {
+    setShowAddModal(false);
+    setNewConsultant({ fullName: "", email: "", password: "" });
+    setAddError("");
+  };
 
-  // VIEW DOCUMENT (image preview)
-  const handleViewDocument = async (name, value) => {
-    const file = typeof value === "object" && value !== null
-      ? (value.url || value.path)
-      : value;
+  const handleAddConsultant = async () => {
+    setAddError("");
+    const f = newConsultant;
 
-    if (!file) {
+    if (!f.fullName.trim() || !f.email.trim() || !f.password) {
+      setAddError("Please fill in all fields.");
+      return;
+    }
+    if (f.password.length < 6) {
+      setAddError("Password must be at least 6 characters.");
+      return;
+    }
+
+    setAdding(true);
+    const { error } = await supabase.functions.invoke("createUser", {
+      body: { fullName: f.fullName, email: f.email, password: f.password, role: "consultant" },
+    });
+    setAdding(false);
+
+    if (error) {
+      let message = error.message;
+      try {
+        const body = await error.context.json();
+        if (body?.error) message = body.error;
+      } catch { }
+      setAddError(message);
+      return;
+    }
+
+    closeAddModal();
+    alert(
+      "Consultant account created. Share the email and password with them. " +
+      "They must log in to the app and complete their profile and documents. " +
+      "They will then appear here as Pending for your approval."
+    );
+  };
+
+  // VIEW DOCUMENT
+  const DOCUMENT_BUCKETS = {
+    lawyer: "lawyer-documents",
+    doctor: "doctor-documents",
+    tutor: "tutor-documents",
+    visa: "visa-documents",
+  };
+
+  const bucketFor = (category) => {
+    const v = String(category || "").toLowerCase();
+    if (v.includes("visa")) return DOCUMENT_BUCKETS.visa;
+    return DOCUMENT_BUCKETS[v] || "consultant-documents";
+  };
+
+  const handleViewDocument = async (name, value, category) => {
+    const doc = typeof value === "string" ? { path: value } : (value || {});
+    const ref = doc.path || doc.url || doc.uri || "";
+
+    if (!ref) {
       alert("No file found for this document.");
       return;
     }
 
-    // full link or base64 image: show directly
-    if (typeof file === "string" && (file.startsWith("http") || file.startsWith("data:image"))) {
-      setPreviewImage({ name, url: file });
+    // temporary phone links can never be opened from the dashboard
+    if (/^(blob|file|content):/i.test(ref)) {
+      alert("This file was never uploaded to the server. The consultant needs to upload it again.");
       return;
     }
 
-    // path inside a storage bucket: create a temporary link
-    const { data, error } = await supabase.storage
-      .from("YOUR_BUCKET_NAME")
-      .createSignedUrl(file, 600);
+    let url = ref;
 
-    if (error) {
-      console.error("Could not open document:", error.message);
-      alert("Could not open this document.");
-      return;
+    // a storage path: ask Supabase for a temporary link
+    if (!/^(https?:|data:)/i.test(ref)) {
+      const { data, error } = await supabase.storage
+        .from(bucketFor(category))
+        .createSignedUrl(ref, 600);
+
+      if (error || !data?.signedUrl) {
+        console.error("Could not open document:", error?.message);
+        alert("Could not open this document.");
+        return;
+      }
+      url = data.signedUrl;
     }
 
-    setPreviewImage({ name, url: data.signedUrl });
+    const isImage =
+      (doc.mimeType || "").startsWith("image/") ||
+      /^data:image/i.test(url) ||
+      /\.(png|jpe?g|gif|webp)(\?|$)/i.test(url);
+
+    if (isImage) {
+      setPreviewImage({ name, url });
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer"); // PDFs and other files
+    }
   };
   // FILTER BY TAB AND SEARCH
   const filteredConsultants = consultants.filter((c) => {
@@ -171,11 +244,15 @@ const Consultants = () => {
         <div className="users-page">
 
           {/* PAGE HEADER */}
-          <div className="page-header">
+          <div className="page-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div>
               <h1>Consultants</h1>
               <p>Manage and approve consultant requests</p>
             </div>
+            <button style={styles.addButton} onClick={() => setShowAddModal(true)}>
+              <UserPlus size={18} />
+              Add Consultant
+            </button>
           </div>
 
           {/* STAT CARDS */}
@@ -383,14 +460,13 @@ const Consultants = () => {
               <div style={styles.documentsContainer}>
                 {selectedConsultant.documents &&
                   Object.entries(selectedConsultant.documents).map(([key, value]) => {
-                    console.log("DOC:", key, value);
                     return (
                       <div style={styles.documentItem} key={key}>
                         <FileText size={20} color="#2563eb" />
                         <span style={styles.documentName}>{key}</span>
                         <button
                           style={styles.viewDocButton}
-                          onClick={() => handleViewDocument(key, value)}
+                          onClick={() => handleViewDocument(key, value, selectedConsultant.category)}
                         >
                           View
                         </button>
@@ -458,6 +534,57 @@ const Consultants = () => {
               alt={previewImage.name}
               style={styles.previewImg}
             />
+          </div>
+        </div>
+      )}
+      {/* ADD CONSULTANT MODAL */}
+      {showAddModal && (
+        <div style={styles.modalOverlay}>
+          <div style={{ ...styles.modalBox, width: "450px", maxWidth: "95%" }}>
+            <div style={styles.modalHeader}>
+              <h2 style={styles.modalTitle}>Add Consultant Account</h2>
+              <button onClick={closeAddModal} style={styles.closeButton}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={styles.modalBody}>
+              {addError && <p style={styles.errorText}>{addError}</p>}
+
+              <label style={styles.label}>Full Name</label>
+              <input
+                type="text" style={styles.input} placeholder="Enter full name"
+                value={newConsultant.fullName}
+                onChange={(e) => setNewConsultant({ ...newConsultant, fullName: e.target.value })}
+              />
+
+              <label style={styles.label}>Email</label>
+              <input
+                type="email" style={styles.input} placeholder="Enter email"
+                value={newConsultant.email}
+                onChange={(e) => setNewConsultant({ ...newConsultant, email: e.target.value })}
+              />
+
+              <label style={styles.label}>Temporary Password</label>
+              <input
+                type="text" style={styles.input} placeholder="At least 6 characters"
+                value={newConsultant.password}
+                onChange={(e) => setNewConsultant({ ...newConsultant, password: e.target.value })}
+              />
+
+              <p style={styles.hint}>
+                The consultant logs in to the app with these details, completes their profile
+                and documents, and then waits for your approval. They can change the password later.
+              </p>
+
+              <button
+                style={{ ...styles.submitButton, opacity: adding ? 0.6 : 1 }}
+                disabled={adding}
+                onClick={handleAddConsultant}
+              >
+                {adding ? "Creating..." : "Create Account"}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -704,6 +831,51 @@ const styles = {
     maxHeight: "70vh",
     objectFit: "contain",
     borderRadius: "10px",
+  },
+  addButton: {
+    backgroundColor: "#2563eb",
+    color: "white",
+    border: "none",
+    padding: "10px 18px",
+    borderRadius: "8px",
+    cursor: "pointer",
+    fontWeight: "600",
+    fontSize: "14px",
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+  },
+  label: { display: "block", fontSize: "13px", fontWeight: "600", color: "#475569", marginBottom: "6px" },
+  input: {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "10px 12px",
+    borderRadius: "8px",
+    border: "1px solid #e2e8f0",
+    fontSize: "14px",
+    marginBottom: "16px",
+    outline: "none",
+    backgroundColor: "white",
+  },
+  hint: { fontSize: "12px", color: "#94a3b8", margin: "-8px 0 16px 0" },
+  errorText: {
+    backgroundColor: "#fee2e2",
+    color: "#dc2626",
+    padding: "10px 12px",
+    borderRadius: "8px",
+    fontSize: "13px",
+    marginBottom: "16px",
+  },
+  submitButton: {
+    width: "100%",
+    backgroundColor: "#2563eb",
+    color: "white",
+    border: "none",
+    padding: "12px",
+    borderRadius: "10px",
+    cursor: "pointer",
+    fontWeight: "700",
+    fontSize: "15px",
   },
 };
 export default Consultants;

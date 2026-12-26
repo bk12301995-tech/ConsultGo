@@ -1,284 +1,716 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Sidebar from "../components/layouts/Sidebar";
 import Navbar from "../components/layouts/Navbar";
+import { Search, Download, FileText, RefreshCw } from "lucide-react";
 import {
-  BarChart2, TrendingUp, DollarSign, Users, Calendar,
-  Download, FileText, Briefcase, XCircle, Clock,
-  ArrowUpRight, ArrowDownRight,
-} from "lucide-react";
-import {
-  LineChart, Line, BarChart, Bar, XAxis, YAxis,
-  CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  PieChart, Pie, Cell,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, Legend, LabelList, LineChart, Line,
 } from "recharts";
+import { supabase } from "../supabase";
+import "../styles/global.css";
 
-const monthlyRevenue = [
-  { month: "Jan", revenue: 42000, bookings: 210 },
-  { month: "Feb", revenue: 38000, bookings: 185 },
-  { month: "Mar", revenue: 51000, bookings: 260 },
-  { month: "Apr", revenue: 47000, bookings: 235 },
-  { month: "May", revenue: 63000, bookings: 310 },
-  { month: "Jun", revenue: 58000, bookings: 290 },
-  { month: "Jul", revenue: 71000, bookings: 355 },
-  { month: "Aug", revenue: 68000, bookings: 340 },
-  { month: "Sep", revenue: 75000, bookings: 375 },
-  { month: "Oct", revenue: 82000, bookings: 410 },
-  { month: "Nov", revenue: 79000, bookings: 395 },
-  { month: "Dec", revenue: 91000, bookings: 455 },
-];
+const reportConfig = {
+  appointments: {
+    title: "Appointment Report",
+    description: "View and analyze consultation appointments.",
+    columns: [
+      { key: "id", label: "Appointment ID" },
+      { key: "user", label: "User" },
+      { key: "consultant", label: "Consultant" },
+      { key: "category", label: "Category" },
+      { key: "date", label: "Date" },
+      { key: "fee", label: "Fee (Rs.)" },
+      { key: "status", label: "Status" },
+    ],
+  },
+  consultants: {
+    title: "Consultant Report",
+    description: "View registered consultants and their status.",
+    columns: [
+      { key: "id", label: "Consultant ID" },
+      { key: "name", label: "Name" },
+      { key: "email", label: "Email" },
+      { key: "category", label: "Category" },
+      { key: "status", label: "Status" },
+    ],
+  },
+  users: {
+    title: "User Report",
+    description: "View registered users on ConsultGo.",
+    columns: [
+      { key: "id", label: "User ID" },
+      { key: "name", label: "Name" },
+      { key: "email", label: "Email" },
+      { key: "role", label: "Role" },
+    ],
+  },
+  payments: {
+    title: "Payment Report",
+    description:
+      "View appointment fees and booking statuses. These are not verified payment transactions.",
+    columns: [
+      { key: "id", label: "Appointment ID" },
+      { key: "users", label: "Users" },
+      { key: "consultants", label: "Consultants" },
+      { key: "date", label: "Date" },
+      { key: "fee", label: "Fee (Rs.)" },
+      { key: "status", label: "Status" },
+    ],
+  },
+};
 
-const categoryData = [
-  { name: "Doctor", value: 38, color: "#2563eb" },
-  { name: "Tutor", value: 24, color: "#16a34a" },
-  { name: "Lawyer", value: 22, color: "#9333ea" },
-  { name: "Visa Consultant", value: 16, color: "#ea580c" },
-];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const topConsultants = [
-  { name: "Dr. John Davis", category: "Doctor", bookings: 142, revenue: "Rs. 3,55,000", rating: "4.9" },
-  { name: "James Wilson", category: "Lawyer", bookings: 118, revenue: "Rs. 3,54,000", rating: "4.7" },
-  { name: "Hassan Khan", category: "Visa Consultant", bookings: 104, revenue: "Rs. 5,20,000", rating: "4.4" },
-  { name: "Dr. Sarah Ali", category: "Doctor", bookings: 98, revenue: "Rs. 1,96,000", rating: "4.8" },
-  { name: "Alex Brown", category: "Tutor", bookings: 87, revenue: "Rs. 87,000", rating: "4.5" },
-];
+const STATUS_COLORS = {
+  pending: "#f59e0b",
+  confirmed: "#16a34a",
+  completed: "#2563eb",
+  cancelled: "#dc2626",
+  approved: "#16a34a",
+  rejected: "#dc2626",
+};
+const CATEGORY_COLORS = {
+  Doctor: "#2563eb",
+  Tutor: "#16a34a",
+  Lawyer: "#9333ea",
+  "Visa Consultant": "#ea580c",
+};
+const PALETTE = ["#2563eb", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777"];
 
-const recentReports = [
-  { id: 1, name: "Monthly Revenue Report – Nov 2025", type: "Revenue", date: "2025-11-30", size: "2.4 MB" },
-  { id: 2, name: "Consultant Performance Q3 2025", type: "Performance", date: "2025-09-30", size: "1.8 MB" },
-  { id: 3, name: "User Acquisition Report – Oct 2025", type: "Users", date: "2025-10-31", size: "1.2 MB" },
-  { id: 4, name: "Booking Summary – Oct 2025", type: "Bookings", date: "2025-10-31", size: "980 KB" },
-  { id: 5, name: "Monthly Revenue Report – Oct 2025", type: "Revenue", date: "2025-10-31", size: "2.1 MB" },
-];
+const ID_PREFIX = { appointments: "BK", payments: "BK", consultants: "CN", users: "US" };
 
-const appointmentStatusData = [
-  { month: "Aug", completed: 210, cancelled: 30, upcoming: 115 },
-  { month: "Sep", completed: 245, cancelled: 22, upcoming: 108 },
-  { month: "Oct", completed: 280, cancelled: 18, upcoming: 112 },
-  { month: "Nov", completed: 265, cancelled: 25, upcoming: 105 },
-  { month: "Dec", completed: 310, cancelled: 15, upcoming: 130 },
-];
+const titleCase = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 
+const shortId = (type, id) =>
+  `${ID_PREFIX[type] || "ID"}-${String(id ?? "").slice(0, 6).toUpperCase()}`;
+
+const formatCategory = (c) => {
+  const v = String(c || "").toLowerCase();
+  if (v === "doctor") return "Doctor";
+  if (v === "tutor") return "Tutor";
+  if (v === "lawyer") return "Lawyer";
+  if (v.includes("visa")) return "Visa Consultant";
+  return c || "-";
+};
+
+const formatMoney = (n) => "Rs. " + Number(n || 0).toLocaleString("en-US");
+
+const countBy = (rows, getKey) => {
+  const counts = {};
+  rows.forEach((r) => {
+    const k = getKey(r);
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  return Object.entries(counts).map(([name, value]) => ({ name, value }));
+};
+
+// totals per month, filling empty months between the first and last record
+const buildMonthly = (rows, valueOf) => {
+  const totals = {};
+  rows.forEach((r) => {
+    const m = /^(\d{4})-(\d{2})/.exec(String(r.date || ""));
+    if (!m) return;
+    const key = `${m[1]}-${m[2]}`;
+    totals[key] = (totals[key] || 0) + valueOf(r);
+  });
+
+  const keys = Object.keys(totals).sort();
+  if (keys.length === 0) return [];
+
+  const [startY, startM] = keys[0].split("-").map(Number);
+  const [endY, endM] = keys[keys.length - 1].split("-").map(Number);
+
+  const out = [];
+  let y = startY;
+  let m = startM;
+  while (y < endY || (y === endY && m <= endM)) {
+    const key = `${y}-${String(m).padStart(2, "0")}`;
+    out.push({ month: `${MONTHS[m - 1]} ${y}`, value: totals[key] || 0 });
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return out.slice(-12);
+};
+// monthly fees for the line chart: all listed fees, and confirmed + completed only
+const buildMonthlyRevenue = (rows) => {
+  const totals = {};
+  rows.forEach((r) => {
+    const m = /^(\d{4})-(\d{2})/.exec(String(r.date || ""));
+    if (!m) return;
+    const key = `${m[1]}-${m[2]}`;
+    const fee = Number.isFinite(Number(r.fee)) ? Number(r.fee) : 0;
+    if (!totals[key]) totals[key] = { listed: 0, confirmed: 0 };
+    totals[key].listed += fee;
+    if (r.status === "confirmed" || r.status === "completed") {
+      totals[key].confirmed += fee;
+    }
+  });
+
+  const keys = Object.keys(totals).sort();
+  if (keys.length === 0) return [];
+
+  const [startY, startM] = keys[0].split("-").map(Number);
+  const [endY, endM] = keys[keys.length - 1].split("-").map(Number);
+
+  const out = [];
+  let y = startY;
+  let m = startM;
+  while (y < endY || (y === endY && m <= endM)) {
+    const key = `${y}-${String(m).padStart(2, "0")}`;
+    const t = totals[key] || { listed: 0, confirmed: 0 };
+    out.push({ month: `${MONTHS[m - 1]} ${y}`, listed: t.listed, confirmed: t.confirmed });
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return out.slice(-12);
+};
+
+// ---------- small chart components (outside Reports so they are not re-created on each render) ----------
+
+const ChartCard = ({ title, hasData, children, style }) => (
+  <div style={{ ...styles.card, ...style }}>
+    <h3 style={styles.cardTitle}>{title}</h3>
+    {hasData ? children : <p style={styles.emptyChart}>No data to show for the current search.</p>}
+  </div>
+);
+
+const axisLabel = (value, extra) => ({
+  value,
+  fontSize: 12,
+  fill: "#64748b",
+  ...extra,
+});
+
+const MonthlyBar = ({ title, data, name, money, xLabel, yLabel, style }) => (
+  <ChartCard title={title} hasData={data.length > 0} style={style}>
+    <ResponsiveContainer width="100%" height={280}>
+      <BarChart data={data} margin={{ top: 22, right: 20, left: 20, bottom: 28 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
+        <XAxis
+          dataKey="month"
+          tick={{ fontSize: 12 }}
+          label={axisLabel(xLabel, { position: "insideBottom", offset: -18 })}
+        />
+        <YAxis
+          allowDecimals={false}
+          tick={{ fontSize: 12 }}
+          label={axisLabel(yLabel, { angle: -90, position: "insideLeft", style: { textAnchor: "middle" } })}
+        />
+        <Tooltip cursor={{ fill: "#f1f5f9" }} formatter={(v) => (money ? formatMoney(v) : v)} />
+        <Bar dataKey="value" name={name} fill="#2563eb" radius={[6, 6, 0, 0]} maxBarSize={56}>
+          <LabelList
+            dataKey="value"
+            position="top"
+            formatter={(v) => (money ? formatMoney(v) : v)}
+            style={{ fontSize: 12, fontWeight: 600, fill: "#1e2a38" }}
+          />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  </ChartCard>
+);
+
+const Donut = ({ title, data, style }) => (
+  <ChartCard title={title} hasData={data.length > 0} style={style}>
+    <ResponsiveContainer width="100%" height={280}>
+      <PieChart>
+        <Pie data={data} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={2}>
+          {data.map((d) => (
+            <Cell key={d.name} fill={d.color} />
+          ))}
+        </Pie>
+        <Tooltip />
+        <Legend
+          verticalAlign="bottom"
+          height={40}
+          formatter={(value, entry) =>
+            entry?.payload?.value != null ? `${value} (${entry.payload.value})` : value
+          }
+        />
+      </PieChart>
+    </ResponsiveContainer>
+  </ChartCard>
+);
+
+const CategoryBar = ({ title, data, xLabel, yLabel, style }) => (
+  <ChartCard title={title} hasData={data.length > 0} style={style}>
+    <ResponsiveContainer width="100%" height={280}>
+      <BarChart data={data} margin={{ top: 22, right: 20, left: 20, bottom: 28 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
+        <XAxis
+          dataKey="name"
+          tick={{ fontSize: 12 }}
+          label={axisLabel(xLabel, { position: "insideBottom", offset: -18 })}
+        />
+        <YAxis
+          allowDecimals={false}
+          tick={{ fontSize: 12 }}
+          label={axisLabel(yLabel, { angle: -90, position: "insideLeft", style: { textAnchor: "middle" } })}
+        />
+        <Tooltip cursor={{ fill: "#f1f5f9" }} />
+        <Bar dataKey="value" name="Records" radius={[6, 6, 0, 0]} maxBarSize={56}>
+          {data.map((d) => (
+            <Cell key={d.name} fill={CATEGORY_COLORS[d.name] || "#94a3b8"} />
+          ))}
+          <LabelList
+            dataKey="value"
+            position="top"
+            style={{ fontSize: 12, fontWeight: 600, fill: "#1e2a38" }}
+          />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  </ChartCard>
+);
+const MonthlyLine = ({ title, data, xLabel, yLabel, style }) => (
+  <ChartCard title={title} hasData={data.length > 0} style={style}>
+    <ResponsiveContainer width="100%" height={280}>
+        <LineChart data={data} margin={{ top: 8, right: 20, left: 20, bottom: 28 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+        <XAxis
+          dataKey="month"
+          tick={{ fontSize: 12 }}
+          label={axisLabel(xLabel, { position: "insideBottom", offset: -18 })}
+        />
+        <YAxis
+          tick={{ fontSize: 12 }}
+          tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : v)}
+          label={axisLabel(yLabel, { angle: -90, position: "insideLeft", style: { textAnchor: "middle" } })}
+        />
+        <Tooltip formatter={(v) => formatMoney(v)} />
+        <Legend verticalAlign="top" align="right" height={36} />
+        <Line
+          type="monotone"
+          dataKey="listed"
+          name="All listed fees"
+          stroke="#2563eb"
+          strokeWidth={2.5}
+          dot={{ r: 3 }}
+          activeDot={{ r: 5 }}
+        />
+        <Line
+          type="monotone"
+          dataKey="confirmed"
+          name="Confirmed & completed"
+          stroke="#16a34a"
+          strokeWidth={2.5}
+          dot={{ r: 3 }}
+          activeDot={{ r: 5 }}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  </ChartCard>
+);
 const Reports = () => {
-  const [dateRange, setDateRange] = useState("This Year");
-  const [activeReportTab, setActiveReportTab] = useState("Revenue");
+  const location = useLocation();
 
-  const reportTabs = ["Revenue", "Bookings", "Users", "Performance"];
+  const reportType = location.pathname.split("/")[2] || "appointments";
+  const config = reportConfig[reportType] || reportConfig.appointments;
+  // the ID prefix and charts follow the report that is really shown
+  const activeType = reportConfig[reportType] ? reportType : "appointments";
 
-  const statCards = [
-    { title: "Total Revenue", value: "Rs. 7,65,000", change: "+14.2%", positive: true, icon: DollarSign, color: "green" },
-    { title: "Total Bookings", value: "3,820", change: "+8.5%", positive: true, icon: Calendar, color: "blue" },
-    { title: "Active Consultants", value: "94", change: "+5.1%", positive: true, icon: Briefcase, color: "orange" },
-    { title: "Cancelled Bookings", value: "143", change: "-3.2%", positive: false, icon: XCircle, color: "purple" },
-  ];
+  const [rows, setRows] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const filteredReports = recentReports.filter((r) => r.type === activeReportTab);
+  // ignores answers from older requests (for example when you switch reports quickly)
+  const requestId = useRef(0);
+
+  const fetchReport = async () => {
+    const id = ++requestId.current;
+    setLoading(true);
+    setErrorMessage("");
+
+    try {
+      let mapped = [];
+
+      if (reportType === "users") {
+        const result = await supabase.from("users").select("*");
+        if (result.error) throw result.error;
+
+        mapped = (result.data || []).map((u) => ({
+          id: u.id,
+          name: u.full_name || u.name || "-",
+          email: u.email || "-",
+          role: u.role || "users",
+        }));
+      } else if (reportType === "consultants") {
+        const result = await supabase.from("consultants").select("*");
+        if (result.error) throw result.error;
+        const data = result.data || [];
+
+        const userIds = [...new Set(data.map((c) => c.user_id).filter(Boolean))];
+
+        let users = [];
+        if (userIds.length > 0) {
+          const userResult = await supabase.from("users").select("*").in("id", userIds);
+          if (userResult.error) throw userResult.error;
+          users = userResult.data || [];
+        }
+
+        mapped = data.map((c) => {
+          const profile = users.find((u) => u.id === c.user_id);
+          return {
+            id: c.id,
+            name: profile?.full_name || profile?.name || c.full_name || c.name || "-",
+            email: profile?.email || c.email || "-",
+            category: c.category || "-",
+            status: c.status || "pending",
+          };
+        });
+      } else {
+        // Appointment report and payment-related report
+        const result = await supabase
+          .from("bookings")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (result.error) throw result.error;
+        const data = result.data || [];
+
+        const userIds = [...new Set(data.map((a) => a.user_id).filter(Boolean))];
+        const consultantIds = [...new Set(data.map((a) => a.consultant_id).filter(Boolean))];
+
+        let users = [];
+        let consultants = [];
+
+        if (userIds.length > 0) {
+          const userResult = await supabase.from("users").select("*").in("id", userIds);
+          if (userResult.error) throw userResult.error;
+          users = userResult.data || [];
+        }
+
+        if (consultantIds.length > 0) {
+          const consultantResult = await supabase
+            .from("consultants")
+            .select("*")
+            .in("id", consultantIds);
+          if (consultantResult.error) throw consultantResult.error;
+          consultants = consultantResult.data || [];
+        }
+
+        const consultantUserIds = [...new Set(consultants.map((c) => c.user_id).filter(Boolean))];
+
+        let consultantUsers = [];
+        if (consultantUserIds.length > 0) {
+          const profileResult = await supabase
+            .from("users")
+            .select("*")
+            .in("id", consultantUserIds);
+          if (profileResult.error) throw profileResult.error;
+          consultantUsers = profileResult.data || [];
+        }
+
+        mapped = data.map((a) => {
+          const user = users.find((u) => u.id === a.user_id);
+          const consultant = consultants.find((c) => c.id === a.consultant_id);
+          const consultantUser = consultantUsers.find((u) => u.id === consultant?.user_id);
+
+          const userName = user?.full_name || user?.name || "-";
+          const consultantName =
+            consultantUser?.full_name ||
+            consultantUser?.name ||
+            consultant?.full_name ||
+            consultant?.name ||
+            "-";
+
+          return {
+            id: a.id,
+            user: userName,
+            consultant: consultantName,
+            // the payments report uses the keys "users" and "consultants"
+            users: userName,
+            consultants: consultantName,
+            category: consultant?.category || "-",
+            date: a.booking_date || a.appointment_date || "-",
+            fee: a.fee ?? "-",
+            status: a.status || "pending",
+          };
+        });
+      }
+
+      if (id !== requestId.current) return;
+      setRows(mapped);
+    } catch (error) {
+      if (id !== requestId.current) return;
+      console.error("Error fetching report:", error.message);
+      setRows([]);
+      setErrorMessage(error.message || "Could not load report data.");
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setSearchTerm("");
+    fetchReport();
+  }, [reportType]);
+
+  const search = searchTerm.trim().toLowerCase();
+
+  const filteredRows = rows.filter(
+    (row) =>
+      shortId(activeType, row.id).toLowerCase().includes(search) ||
+      config.columns.some((column) =>
+        String(row[column.key] ?? "").toLowerCase().includes(search)
+      )
+  );
+
+  const totalFees = rows.reduce((sum, row) => {
+    const fee = Number(row.fee);
+    return Number.isFinite(fee) ? sum + fee : sum;
+  }, 0);
+
+  // ---------- CHART DATA (follows the search box) ----------
+  const feeOf = (r) => (Number.isFinite(Number(r.fee)) ? Number(r.fee) : 0);
+
+  const statusData = countBy(filteredRows, (r) => r.status).map((d) => ({
+    name: titleCase(String(d.name)),
+    value: d.value,
+    color: STATUS_COLORS[d.name] || "#94a3b8",
+  }));
+
+  const categoryData = countBy(filteredRows, (r) => formatCategory(r.category));
+
+  const roleData = countBy(filteredRows, (r) => r.role).map((d, i) => ({
+    name: titleCase(String(d.name)),
+    value: d.value,
+    color: PALETTE[i % PALETTE.length],
+  }));
+
+  const renderCharts = () => {
+    const wide = { flex: "2 1 420px", minWidth: 0 };
+    const narrow = { flex: "1 1 280px", minWidth: "260px" };
+
+    if (activeType === "appointments") {
+      return (
+        <>
+          <MonthlyBar title="Appointments per month" name="Appointments" data={buildMonthly(filteredRows, () => 1)} style={wide} />
+          <Donut title="Appointments by status" data={statusData} style={narrow} />
+          <CategoryBar title="Appointments by category" data={categoryData} style={{ flex: "1 1 100%", minWidth: 0 }} />
+        </>
+      );
+    }
+    if (activeType === "payments") {
+      return (
+        <>
+          <MonthlyBar title="Listed fees per month" name="Listed fees" money xLabel="Month" yLabel="Fees (Rs.)" data={buildMonthly(filteredRows, feeOf)} style={wide} />
+          <Donut title="Appointments by status" data={statusData} style={narrow} />
+          <MonthlyLine title="Monthly revenue trend" xLabel="Month" yLabel="Fees (Rs.)" data={buildMonthlyRevenue(filteredRows)} style={{ flex: "1 1 100%", minWidth: 0 }} />
+        </>
+      );
+    }
+    if (activeType === "consultants") {
+      return (
+        <>
+          <CategoryBar title="Consultants by category" xLabel="Category" yLabel="Consultants" data={categoryData} style={wide} />
+          <Donut title="Consultants by status" data={statusData} style={narrow} />
+        </>
+      );
+    }
+    return <Donut title="Users by role" data={roleData} style={{ flex: "1 1 320px", minWidth: "260px", maxWidth: "520px" }} />;
+  };
+
+  const renderCell = (row, column) => {
+    const value = row[column.key];
+    if (column.key === "id") {
+      return <span title={String(value)}>{shortId(activeType, value)}</span>;
+    }
+    if (column.key === "status") {
+      return <span className={`status ${value}`}>{titleCase(String(value ?? "-"))}</span>;
+    }
+    if (column.key === "category") {
+      return formatCategory(value);
+    }
+    return value ?? "-";
+  };
+
+  const exportCSV = () => {
+    const escapeCSV = (value) => {
+      let text = String(value ?? "");
+      if (/^[=+\-@]/.test(text)) text = "'" + text; // blocks spreadsheet formulas
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+
+    const headers = config.columns.map((column) => column.label);
+
+    // the export keeps the full IDs
+    const csvRows = filteredRows.map((row) =>
+      config.columns.map((column) => row[column.key])
+    );
+
+    const csvContent = [headers, ...csvRows]
+      .map((r) => r.map(escapeCSV).join(","))
+      .join("\r\n");
+
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `${activeType}-report.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="dashboard">
       <Sidebar />
+
       <div className="main">
         <Navbar />
-        <div className="users-page">
 
-          {/* PAGE HEADER */}
-          <div className="page-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+        <div className="users-page">
+          <div className="page-header report-header">
             <div>
-              <h1>Reports & Analytics</h1>
-              <p>Track performance, revenue, and platform insights</p>
+              <h1>{config.title}</h1>
+              <p>{config.description}</p>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <select
-                value={dateRange}
-                onChange={(e) => setDateRange(e.target.value)}
-                style={{ padding: "9px 16px", borderRadius: "8px", border: "1.5px solid #e2e8f0", fontSize: "14px", fontWeight: "600", color: "#1e2a38", cursor: "pointer", outline: "none", backgroundColor: "white" }}
+
+            <div className="report-actions">
+              <button
+                type="button"
+                onClick={fetchReport}
+                disabled={loading}
+                className="report-button secondary"
               >
-                <option>This Week</option>
-                <option>This Month</option>
-                <option>This Quarter</option>
-                <option>This Year</option>
-              </select>
-              <button style={{ display: "flex", alignItems: "center", gap: "8px", padding: "9px 18px", backgroundColor: "#2563eb", color: "white", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: "700", cursor: "pointer" }}>
-                <Download size={16} /> Export Report
+                <RefreshCw size={16} />
+                Refresh
+              </button>
+
+              <button
+                type="button"
+                onClick={exportCSV}
+                disabled={loading || filteredRows.length === 0}
+                className="report-button"
+              >
+                <Download size={16} />
+                Export CSV
               </button>
             </div>
           </div>
 
-          {/* STAT CARDS */}
           <div className="stats-container">
-            {statCards.map((card) => (
-              <div className="stat-card" key={card.title}>
-                <div className={`card-icon ${card.color}`}>
-                  <card.icon size={28} />
+            <div className="stat-card">
+              <div className="card-icon blue">
+                <FileText size={28} />
+              </div>
+              <div>
+                <h3>{loading ? "..." : rows.length}</h3>
+                <p>Total Records</p>
+              </div>
+            </div>
+
+            <div className="stat-card">
+              <div className="card-icon green">
+                <FileText size={28} />
+              </div>
+              <div>
+                <h3>{loading ? "..." : filteredRows.length}</h3>
+                <p>Matching Records</p>
+              </div>
+            </div>
+
+            {(reportType === "appointments" || reportType === "payments") && (
+              <div className="stat-card">
+                <div className="card-icon purple">
+                  <FileText size={28} />
                 </div>
                 <div>
-                  <h3>{card.value}</h3>
-                  <p>{card.title}</p>
-                  <span style={{
-                    display: "inline-flex", alignItems: "center", gap: "3px",
-                    padding: "3px 8px", borderRadius: "20px", fontSize: "12px", fontWeight: "700", marginTop: "4px",
-                    color: card.positive ? "#16a34a" : "#dc2626",
-                    backgroundColor: card.positive ? "#dcfce7" : "#fee2e2",
-                  }}>
-                    {card.positive ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
-                    {card.change}
-                  </span>
+                  <h3>{loading ? "..." : `Rs. ${totalFees.toLocaleString()}`}</h3>
+                  <p>Total Listed Fees</p>
                 </div>
               </div>
-            ))}
+            )}
           </div>
 
-          {/* CHARTS ROW 1 — Revenue Line + Pie */}
-          <div style={{ display: "flex", gap: "20px", marginBottom: "20px", flexWrap: "wrap" }}>
+          {/* CHARTS */}
+          {!loading && !errorMessage && (
+            <div style={styles.chartRow}>{renderCharts()}</div>
+          )}
 
-            {/* LINE CHART */}
-            <div style={cardStyle}>
-              <div style={chartHeaderStyle}>
-                <h3 style={chartTitleStyle}><TrendingUp size={18} color="#2563eb" /> Revenue Overview</h3>
-                <span style={badgeStyle}>Monthly</span>
-              </div>
-              <ResponsiveContainer width="100%" height={240}>
-                <LineChart data={monthlyRevenue}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `${v / 1000}k`} />
-                  <Tooltip formatter={(v) => `Rs. ${v.toLocaleString()}`} />
-                  <Legend />
-                  <Line type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} name="Revenue (Rs.)" />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* PIE CHART */}
-            <div style={{ ...cardStyle, flex: "0 0 300px" }}>
-              <div style={chartHeaderStyle}>
-                <h3 style={chartTitleStyle}><BarChart2 size={18} color="#2563eb" /> Bookings by Category</h3>
-              </div>
-              <ResponsiveContainer width="100%" height={200}>
-                <PieChart>
-                  <Pie data={categoryData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} dataKey="value" paddingAngle={3}>
-                    {categoryData.map((entry) => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(v) => `${v}%`} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div style={{ marginTop: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
-                {categoryData.map((item) => (
-                  <div key={item.name} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span style={{ width: "10px", height: "10px", borderRadius: "50%", backgroundColor: item.color, flexShrink: 0 }} />
-                    <span style={{ flex: 1, fontSize: "13px", color: "#475569" }}>{item.name}</span>
-                    <span style={{ fontSize: "13px", fontWeight: "700", color: "#1e2a38" }}>{item.value}%</span>
-                  </div>
-                ))}
+          <div className="table-container">
+            <div className="table-header">
+              <div className="table-search">
+                <Search size={18} />
+                <input
+                  type="text"
+                  placeholder="Search report records..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
               </div>
             </div>
-          </div>
 
-          {/* BAR CHART — Appointment Status */}
-          <div style={{ ...cardStyle, marginBottom: "20px" }}>
-            <div style={chartHeaderStyle}>
-              <h3 style={chartTitleStyle}><Clock size={18} color="#2563eb" /> Appointment Status Breakdown</h3>
-              <span style={badgeStyle}>Last 5 Months</span>
-            </div>
-            <ResponsiveContainer width="100%" height={230}>
-              <BarChart data={appointmentStatusData} barGap={4}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="completed" fill="#16a34a" name="Completed" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="upcoming" fill="#2563eb" name="Upcoming" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="cancelled" fill="#dc2626" name="Cancelled" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+            {reportType === "payments" && (
+              <p className="report-notice">
+                Listed appointment fees are not proof of received payments. Payment
+                verification requires actual payment records or verified transaction
+                information.
+              </p>
+            )}
 
-          {/* BOTTOM ROW */}
-          <div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
-
-            {/* TOP CONSULTANTS TABLE */}
-            <div style={{ ...cardStyle, flex: 1 }}>
-              <div style={chartHeaderStyle}>
-                <h3 style={chartTitleStyle}><Users size={18} color="#2563eb" /> Top Performing Consultants</h3>
+            {errorMessage && (
+              <div className="report-error">
+                <p>Could not load this report: {errorMessage}</p>
+                <button type="button" onClick={fetchReport} className="report-button">
+                  Try Again
+                </button>
               </div>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            )}
+
+            <div className="report-table-wrapper">
+              <table className="report-table">
                 <thead>
-                  <tr style={{ backgroundColor: "#f8fafc" }}>
-                    {["#", "Name", "Category", "Bookings", "Revenue", "Rating"].map((h) => (
-                      <th key={h} style={{ padding: "12px 14px", fontSize: "13px", fontWeight: "700", color: "#64748b", textAlign: "left", borderBottom: "1px solid #f0f4f8" }}>{h}</th>
+                  <tr>
+                    {config.columns.map((column) => (
+                      <th key={column.key} style={styles.cell}>
+                        {column.label}
+                      </th>
                     ))}
                   </tr>
                 </thead>
+
                 <tbody>
-                  {topConsultants.map((c, i) => (
-                    <tr key={c.name} style={{ borderBottom: "1px solid #f8fafc" }}>
-                      <td style={tdStyle}>
-                        <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "24px", height: "24px", borderRadius: "50%", backgroundColor: "#dbeafe", color: "#2563eb", fontSize: "12px", fontWeight: "700" }}>{i + 1}</span>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={config.columns.length} className="report-empty">
+                        Loading report...
                       </td>
-                      <td style={{ ...tdStyle, fontWeight: "600", color: "#1e2a38" }}>{c.name}</td>
-                      <td style={tdStyle}>
-                        <span style={{
-                          padding: "4px 10px", borderRadius: "8px", fontSize: "12px", fontWeight: "600",
-                          backgroundColor: c.category === "Doctor" ? "#dbeafe" : c.category === "Tutor" ? "#dcfce7" : c.category === "Lawyer" ? "#f3e8ff" : "#ffedd5",
-                          color: c.category === "Doctor" ? "#2563eb" : c.category === "Tutor" ? "#16a34a" : c.category === "Lawyer" ? "#9333ea" : "#ea580c",
-                        }}>{c.category}</span>
-                      </td>
-                      <td style={tdStyle}>{c.bookings}</td>
-                      <td style={{ ...tdStyle, color: "#16a34a", fontWeight: "600" }}>{c.revenue}</td>
-                      <td style={tdStyle}>⭐ {c.rating}</td>
                     </tr>
-                  ))}
+                  ) : errorMessage ? (
+                    <tr>
+                      <td colSpan={config.columns.length} className="report-empty">
+                        Report data could not be loaded.
+                      </td>
+                    </tr>
+                  ) : filteredRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={config.columns.length} className="report-empty">
+                        No records found.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRows.map((row, index) => (
+                      <tr key={`${row.id}-${index}`}>
+                        {config.columns.map((column) => (
+                          <td key={column.key} style={styles.cell}>
+                            {renderCell(row, column)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
-
-            {/* RECENT REPORTS PANEL */}
-            <div style={{ ...cardStyle, flex: "0 0 340px" }}>
-              <div style={chartHeaderStyle}>
-                <h3 style={chartTitleStyle}><FileText size={18} color="#2563eb" /> Recent Reports</h3>
-              </div>
-
-              {/* TABS */}
-              <div style={{ display: "flex", gap: "6px", marginBottom: "16px", flexWrap: "wrap" }}>
-                {reportTabs.map((tab) => (
-                  <button key={tab} onClick={() => setActiveReportTab(tab)} style={{
-                    padding: "6px 14px", borderRadius: "6px", border: "none", cursor: "pointer",
-                    fontWeight: "600", fontSize: "13px", transition: "0.2s",
-                    backgroundColor: activeReportTab === tab ? "#2563eb" : "transparent",
-                    color: activeReportTab === tab ? "white" : "#64748b",
-                  }}>
-                    {tab}
-                  </button>
-                ))}
-              </div>
-
-              {/* REPORT ITEMS */}
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
-                {filteredReports.length > 0 ? filteredReports.map((report) => (
-                  <div key={report.id} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "11px 14px", backgroundColor: "#f8fafc", borderRadius: "10px", border: "1px solid #f0f4f8" }}>
-                    <div style={{ width: "36px", height: "36px", borderRadius: "8px", backgroundColor: "#dbeafe", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <FileText size={18} color="#2563eb" />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <p style={{ fontSize: "13px", fontWeight: "600", color: "#1e2a38", margin: "0 0 3px 0", lineHeight: "1.3" }}>{report.name}</p>
-                      <p style={{ fontSize: "12px", color: "#94a3b8", margin: 0 }}>{report.date} · {report.size}</p>
-                    </div>
-                    <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: "6px", borderRadius: "6px", display: "flex", alignItems: "center" }}>
-                      <Download size={15} color="#2563eb" />
-                    </button>
-                  </div>
-                )) : (
-                  <p style={{ textAlign: "center", color: "gray", padding: "20px 0" }}>No reports found</p>
-                )}
-              </div>
-
-              <button style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "11px", backgroundColor: "#2563eb", color: "white", border: "none", borderRadius: "10px", fontWeight: "700", fontSize: "14px", cursor: "pointer" }}>
-                <BarChart2 size={16} /> Generate New Report
-              </button>
-            </div>
-
           </div>
         </div>
       </div>
@@ -286,31 +718,37 @@ const Reports = () => {
   );
 };
 
-const cardStyle = {
-  flex: 1,
-  backgroundColor: "white",
-  borderRadius: "14px",
-  padding: "20px 24px",
-  boxShadow: "0 2px 12px rgba(0,0,0,0.06)",
-  border: "1px solid #f0f4f8",
-};
-
-const chartHeaderStyle = {
-  display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px",
-};
-
-const chartTitleStyle = {
-  display: "flex", alignItems: "center", gap: "8px",
-  fontSize: "15px", fontWeight: "700", color: "#1e2a38", margin: 0,
-};
-
-const badgeStyle = {
-  backgroundColor: "#f1f5f9", color: "#64748b",
-  fontSize: "12px", fontWeight: "600", padding: "4px 10px", borderRadius: "20px",
-};
-
-const tdStyle = {
-  padding: "13px 14px", fontSize: "14px", color: "#475569",
+const styles = {
+  chartRow: {
+    display: "flex",
+    gap: "20px",
+    flexWrap: "wrap",
+    alignItems: "stretch",
+    margin: "20px 0",
+  },
+  card: {
+    backgroundColor: "white",
+    borderRadius: "15px",
+    padding: "25px",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
+    boxSizing: "border-box",
+  },
+  cardTitle: {
+    fontSize: "16px",
+    fontWeight: "700",
+    color: "#1e2a38",
+    margin: "0 0 18px 0",
+  },
+  emptyChart: {
+    color: "gray",
+    fontSize: "14px",
+    textAlign: "center",
+    padding: "40px 0",
+    margin: 0,
+  },
+    cell: {
+    whiteSpace: "nowrap",
+  },
 };
 
 export default Reports;

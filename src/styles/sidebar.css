@@ -43,3 +43,89 @@ margin-bottom: 30px;
     padding: 10px;
 
 }
+
+/* ---------- REPORTS DROPDOWN ---------- */
+.reports-toggle {
+  width: 100%;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+}
+
+.reports-toggle.active {
+  background: #2563eb;
+}
+
+.reports-toggle span:first-of-type {
+  flex: 1;
+}
+
+.reports-arrow {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.sidebar .reports-submenu {
+  list-style: none;
+  padding: 4px 0 0 18px;
+  margin: 0;
+}
+
+.sidebar .reports-submenu li {
+  margin: 4px 0;
+  padding: 0;
+  font-size: 13px;
+}
+
+.sidebar .reports-submenu .nav-link {
+  display: block;
+  padding: 10px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+
+.sidebar .reports-submenu .nav-link.active {
+  background-color: #dbeafe;
+  color: #2563eb;
+}
+/* ---------- PIN LOGOUT TO THE BOTTOM ---------- */
+.sidebar {
+  box-sizing: border-box;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #475569 transparent;
+}
+
+.sidebar > ul {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar .logout-item {
+  margin-top: auto;
+}
+
+.sidebar .logout-button {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  color: #f87171;
+}
+
+.sidebar .logout-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
